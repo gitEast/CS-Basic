@@ -111,6 +111,13 @@ int *p = &x; // p is a pointer to int.
 
 ### 1.3 解引用运算符 `*`，区分声明与表达式中的含义
 
+解引用运算符 Dereference Operator，又称间接访问运算符 Indirection Operator。
+
+- 解引用重点
+  - 负责确定指针所指向的对象
+  - 表达式所在的上下文决定是读取该对象的值还是修改。
+- 底层机制：间接访问 Indirect Access
+
 ### 1.4 指针变量本身也是一个对象
 
 ### 1.5 指针类型的作用
