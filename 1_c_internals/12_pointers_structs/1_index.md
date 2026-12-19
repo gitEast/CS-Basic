@@ -50,8 +50,8 @@
 - 30min：复盘、考核与结果回传
 
 ## 三、具体内容
-[12a 内存地址与指针基础](./12a_address_pointer/index.md)
-[12b 指针参数、值传递与 const]
+[12a 内存地址与指针基础](./12a_address_pointer/12a_index.md)
+[12b 指针参数、值传递与 const](./12b_pointer_param/12b_index.md)
 [12c 数组与指针的联系与区别]
 [12d 指针运算与合法访问范围]
 [12e 字符指针与字符串对象]
