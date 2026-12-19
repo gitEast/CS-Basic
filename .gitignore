@@ -7,8 +7,9 @@
 # 不忽略 Git 配置文件
 !.gitignore
 
-# 不忽略 Markdown 笔记
+# 不忽略笔记
 !*.md
+!*.txt
 
 # 不忽略 C/C++ 源代码
 !*.c
