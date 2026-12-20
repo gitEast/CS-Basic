@@ -1,0 +1,285 @@
+# 一、前置诊断
+## 1.1 对象与指针
+100 和 100。
+`int *ptr = &arr[1];` 将数组第二个元素的地址赋值给 ptr 指针变量，`modify` 中通过 `*p = 100`，将 arr[1] 的值改为 100，由于 modify 的形参 p 是指针变量，所以 ptr 传递给 p 是指针值传递，`p = NULL;` 不影响 ptr 的值，所以 ptr 仍指向 arr[1]，所以这两个打印语句都输出 100.
+
+## 1.2 对象与生命周期
+合法。`get_element` 返回后，形参 p 的生命周期已结束的，但其返回值是 p 的值，p 的地址不再合法，但值被传递给 ptr，即 arr[1] 的地址被赋值给 ptr，所以可以通过 ptr 修改数组元素。
+
+# 二、数组对象与内存模型
+## 2.1 
+选择 A。
+如果选择 B，则不同长度的 arr 的对象包含不同个数的元素，相当于数组的存储空间不固定，难以统一管理。选择 A的话，可以有统一管理数组的方式，甚至可以复用指针的思想。语言设计的本质是简洁，使用简单的东西进行组合复用。
+❌居然错了！！！
+
+## 2.2 连续存储
+&arr[1]: 0x1004
+&arr[2]: 0x1008
+&arr[3]: 0x100C
+因为数组是一块连续存储的空间，而数组内的元素类型一致即每个元素的存储大小相等，所以可以通过首元素地址和下标计算出任意有效数组元素的地址。
+
+## 2.4 数组对象与地址
+arr: 数组类型，数组变量，不确定是数组地址还是 0x1000。
+&arr[0]: 地址指针，数组第一个元素的地址，0x1000.
+&arr: 地址指针，数组的地址，0x1000。
+1. 这三者的地址数值应该相同。
+2. 类型和意义各不相同，存在不同的语义。
+
+## 2.6 指针类型与解引用
+`*p = 100;`：合法，p 解引用后得到数组的第一个元素，将其值修改为 100.
+`(*q)[1] = 200;`: 合法，q 解引用后得到arr 整个数组，根据下标 1，将其第二个元素的值改为 200.
+`*q = 300;`: 不合法，q 解引用得到的是 arr 整个数组，类型为 `int[4]`，类型不同，无法赋值。
+
+## 2.7 代码验证
+`p + 1`: 0x1001，p 的值为数组首元素地址，所以进行加1，应该是地址值加1.
+`q + 1`: 0x1004，q 的值是数组地址，该数组加1，应该是得到第二个数组元素地址。
+
+## 2.9 pointer + 1理解检查
+`p + 1`: 地址数值 0x2000 + sizeof(double) => Ox2008，相对首地址的字节偏移量 sizeof(double) 8字节。
+`p + 3`: 地址数值 0x2000 + 3 ✕ sizeof(double) => 0x2018，相对于首地址的字符偏移量 24字节。
+`q + 1`: 地址数值 0x2000 + sizeof(double[5]) => 0x2028，相对于首地址的字符偏移量 40字节。
+这种机制是C语言规定的。
+
+# 三、数组到指针的转换
+## 3.1 数组不是指针，为什么可以赋值给指针？
+选 C。
+排除 A：数组对象 arr 的类型如果改变，则对 arr 进行数组操作可能会出错，不符合原始声明。C 明确规定数组对象是不可修改的左值。
+排除 B：已经存在一个指针对象p，又创建一个隐藏指针对象，将其值赋值给p，多此一举。
+排除 D：数组对象和指针对象是不同的两种对象，语义不同。
+对象类型发生变化，与表达式发生类型变化，属于两种情况。对象类型发生变化，是对对象本身进行改变，对象的值可能发生变化；而表达式发生类型变化，并不影响对象本身。
+
+## 3.3 指针到数组的转换机制
+`sizeof(arr)`: int[4], 16.
+`sizeof(p)`: int *, 8.
+`sizeof(arr[0])`: int, 4.
+`sizeof(*p)`: int, 4.
+当`arr`作为`sizeof`的直接操作数时，应该不会发生数组到指针的转换，否则得到的是指针的大小，不是数组占据的大小。
+
+## 3.6 sizeof 的重要特性
+A。
+sizeof 并不执行具体的解引用操作，只会判断类型，根据类型得出结果。
+
+## 3.7 
+sizeof(arr)    : 16
+sizeof(p)      : 8
+sizeof(arr[0]) : 4
+sizeof(*p)     : 4
+sizeof(q)      : 8
+sizeof(*q)     : 16
+sizeof(*empty) : 4
+
+int arr[4] = {10, 20, 30, 40};
+int *p = arr; // p -> int
+int (*q)[4] = &arr; // q -> int[4]
+
+size_t a = sizeof(arr) / sizeof(arr[0]); // int[4] / int
+size_t b = sizeof(p) / sizeof(*p); // int* / int*
+size_t c = sizeof(*q) / sizeof((*q)[0]); int[4] / int
+
+a 的结果为 4：sizeof(arr) 整个数组的字节数 16，sizeof(arr[0]) 第一个数组元素的字节数 4。
+b 的结果为 1：sizeof(p) int *类型字节数 8，sizeof(\*p) int(\*)[4] 类型字节数 8.
+c 的结果为 4: sizeof(*q) int[4] 的字节数 16，sizeof((*q)[0]) int 类型字节数 4.
+所以a和c能够正确获得数组的元素数量，本质就是数组的字节数除以单个元素的字节数。
+
+# 四、数组作为函数参数
+## 4.2 数组形参调整
+main: int[4], 16.
+inspect_a: int[4], 16.
+inspect_b: int[10], 40.
+inspect_c: int *, 8
+
+## 4.4 数组形参的长度约束
+C。
+modify 的形参 `int arr[10]` 进行声明层面的数组形参调整，实际形参为 `int *arr`，编译成功，所以A错误。调用 modify中，修改第一个数组元素，而main中传入的数组指针存在两个元素，所以合法，B错误。由于modify 的形参为指针，arr 的值与data第一个元素地址相同，可以直接修改data第一个元素的值，所以D错误。
+但modify仍然不安全，因为没有限制可访问的元素个数，可能出现下标越界访问。
+
+## 4.7 接口契约与数组边界
+fill(data, 4, 100) 合法：data 存在四个元素，长度在有效范围内。
+fill(data, 2, 100) 合法：data存在四个元素，长度2在有效范围内。
+fill(data, 5, 100) 不合法：长度5超过有效范围。
+fill(NULL, 0, 100) 不合法：arr 接收的指针应该是存在实际对象的指针。
+fill(NULL, 4, 100) 不合法：arr 接收的指针应该是存在实际对象的指针。
+
+## 4.9 责任归属 
+A 违反接口契约，是调用方的责任，传入的需要操作元素数量超过有效范围。
+B 违反接口契约，是被调用方的责任，代码逻辑错误。
+C 符合接口契约。
+
+# 五、数组下标与指针访问
+## 5.1 数组下标运算的本质
+表达式	表达式类型	得到的值	是否可以作为赋值目标
+arr[2]: int, 30, 可以。
+p[2]: int, 30, 可以。
+*(arr + 2): arr + 2 是以arr的地址为基准，移动步长 2 ✕ int[4]，属于未定义行为。
+*(p + 2): int, 30, 可以。
+C语言允许p[2]的下标运算，可能是因为，可以视为 *(p + 2)方便使用?
+
+## 5.4 指针不一定指向首元素
+表达式	是否合法访问	读取的值
+arr[0]：是，10
+p[0]：是，20
+p[1]：是，30
+p[-1]：是，10
+p[3]：否，越界访问。
+指针下标的基准是指针当前指向的位置，负数下标不一定意味着越界。
+
+# 六、数组与指针赋值
+## 6.1 数组为什么不能重新赋值
+语句	是否合法	修改了哪个对象	执行后的效果
+A：合法，p，p 指向数组b的首元素。
+B：合法，q，q 指向整个数组对象b。
+C：合法，数组a的第一个元素，数组a第一个元素的值为100.
+D：不合法，C标准规定数组整体对象不可修改。
+E：不合法，*q得到arr，对arr做b的赋值。
+F：合法，*p得到数组a的第一个元素，这是赋值，数组a首元素的的值被改为40.
+
+## 6.2 编译验证
+第一次运行结果：
+*p before: 10
+(*q)[0] before: 10
+*p after: 40
+(*q)[0] after: 40
+第二次编译器错误信息：
+12c_05_array_assignment.c:10:5: error: array type 'int[3]' is not
+      assignable
+   10 |   a = b;
+      |   ~ ^
+1 error generated.
+第三次编译器错误信息：
+12c_05_array_assignment.c:11:6: error: array type 'int[3]' is not
+      assignable
+   11 |   *q = b;
+      |   ~~ ^
+1 error generated.
+
+# 七、编程
+## array_sum
+函数签名：`bool array_sum(const int *arr, size_t count, long long *result);`
+输入与访问权限：
+  arr     const int *   只读访问数组元素
+  count   size_t        指定需要操作的元素数量
+  result  long long *   输出求和结果
+返回值语义：bool 表示操作是否成功
+NULL 处理策略：count == 0 时允许，否则返回 false
+零长度处理策略：将结果设为 0，并返回 true
+溢出处理策略：在加法发生溢出前检测，无法继续安全求和时返回 false
+调用方必须保证的前置条件：arr 要求为合法有效数组对象指针，count 为有效数组元素个数
+
+## array_fill
+函数签名：`bool array_fill(int *arr, size_t count, int value);`
+输入与访问权限：
+  arr     int *         允许修改数组元素
+  count   size_t        指定需要操作的元素数量
+  value   int           待填充的值
+返回值语义：bool 表示操作是否成功
+NULL 处理策略：count == 0 时允许，否则返回 false
+零长度处理策略：不访问数组，直接返回 true
+调用方必须保证的前置条件：arr 要求为合法有效数组对象指针，count 为有效数组元素个数
+
+## array_count
+函数签名：`bool array_count(const int *arr, size_t count, int target, size_t *result);`
+输入与访问权限：
+  arr     const int *   只读访问数组元素
+  count   size_t        指定需要操作的元素数量
+  target  int           待统计的目标值
+  result  size_t *      输出计数结果
+返回值语义：bool 表示操作是否成功
+NULL 处理策略：count == 0 时允许，否则返回 false
+零长度处理策略：将结果设置为 0，并返回 true
+调用方必须保证的前置条件：arr 要求为合法有效数组对象指针，count 为有效数组元素个数
+
+# 八、故障诊断
+## 8.1 错误计算数组长度
+1. 故障现象：实际输出为 0 0 30 40 50.
+2. 故障定位：`size_t count = sizeof(arr) / sizeof(arr[0]);`.
+3. 根本原因：形参arr实际为 `int *` 类型，`sizeof(int *) == 8`，所以计算得到count 为2。
+4. 错误分类：属于逻辑错误。
+5. 修复方案：改为由调用方main传入count。
+```c
+void clear_array(int *arr, size_t count)
+{
+    for (size_t i = 0; i < count; i++)
+    {
+        arr[i] = 0;
+    }
+}
+
+int main(void)
+{
+    int data[5] = {10, 20, 30, 40, 50};
+    size_t count = sizeof(data) / sizeof(data[0]);
+
+    clear_array(data, count);
+
+    for (size_t i = 0; i < 5; i++)
+    {
+        printf("%d ", data[i]);
+    }
+
+    return 0;
+}
+```
+6. 修改后若编译无错，并且输出与预期行为一致，则正确。AddressSanitizer无法发现，因为这属于逻辑错误，代码层面没有错误。
+
+## 8.2 混淆数组对象与指针对象
+1. 实际输出两个都打印100.
+2. 故障定位：`int *copy = original;`
+3. 根本原因：copy是指针变量，指向 original 数组的第一个元素，当 `copy[0] = 100;`执行完毕时，original 数组的第一个元素被改为 100。
+4. 逻辑错误。
+5. 修复方案：
+```c
+#include <stdio.h>
+
+int main(void)
+{
+    int original[3] = {10, 20, 30};
+
+    size_t count = sizeof(original) / sizeof(original[0]);
+    int copy[count];
+    for (size_t i = 0; i < count, i++) {
+      copy[i] = original[i];
+    }
+    
+    copy[0] = 100;
+
+    printf("original[0]: %d\n", original[0]);
+    printf("copy[0]: %d\n", copy[0]);
+
+    return 0;
+}
+```
+6. 编译无警告，打印结果与预期相同，则验证已经修复。编译器警告和 AddressSanitizer不能发现。
+
+## 8.3 混淆元素数量与字节数量
+1. 实际收到的count为20.
+2. 取 5 时。
+3. 故障发生的位置在 `arr[i] = 0;`，发生原因在于调用方传入count错误。
+4. 属于逻辑错误，运行后会发生未定义行为。
+5. `sizeof(data)` 改为 `sizeof(data) / sizeof(data[0])`.
+6. 不适合，这属于逻辑错误。应验证reset_array中循环执行次数。
+
+## 8.4 错误使用数组长度参数
+调用	当前实现的行为	是否符合契约
+array_set_last(data, 4, 100): 最后一个数组元素值40 被改为 100，符合接口契约。
+array_set_last(data, 0, 100): `arr[count - 1] = value;` 发生未定义行为，不符合契约。
+array_set_last(NULL, 0, 100): 返回false，符合契约。
+1. `arr[count - 1] = value;`
+2. 发生无符号下溢回绕，得到 SIZE_MA，这一运算本身不属于未定义行为。
+3. 发生在 `arr[count - 1]`。
+4. 被调用方没有正确实现契约。
+5. 
+```c
+bool array_set_last(int *arr, size_t count, int value)
+{
+    if (count == 0) return false;
+    if (arr == NULL)
+    {
+        return false;
+    }
+
+    arr[count - 1] = value;
+
+    return true;
+}
+```
+测试最后一个元素是否有效修改；count==0时，是否保持原数组不变；修复后的合法调用是否产生 Sanitizer诊断。ASan适合，因为可以用来判断是否出现内存访问越界问题。
