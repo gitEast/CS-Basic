@@ -8,6 +8,17 @@
  * @copyright Copyright (c) 2026
  *
  */
+#include <stdio.h>
+
+int my_strcmp(const char* lhs, const char* rhs);
+
+int main(void) {
+  printf("%d\n", my_strcmp("abc", "abc"));
+  printf("%d\n", my_strcmp("abc", "abd"));
+  printf("%d\n", my_strcmp("abc", "ab"));
+  printf("%d\n", my_strcmp("", "a"));
+  return 0;
+}
 
 /**
  * @brief
@@ -20,12 +31,11 @@
  */
 int my_strcmp(const char* lhs, const char* rhs) {
   while (*lhs != '\0' || *rhs != '\0') {
-    char l = *lhs;
-    char r = *rhs;
-    if (l == '\0') return -r;
-    if (r == '\0') return l;
+    unsigned char l = (unsigned char)*lhs;
+    unsigned char r = (unsigned char)*rhs;
     if (l != r) return l - r;
     lhs++;
     rhs++;
   }
+  return 0;
 }
