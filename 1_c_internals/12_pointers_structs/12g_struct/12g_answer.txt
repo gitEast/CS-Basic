@@ -1,0 +1,95 @@
+# 前置诊断
+## 对象、数组与值传递
+打印为 10 100. 因为函数参数为值传递机制，所以对于 `update(int value, int *arr)`，value 接收x的值10，在update内部实现对 value 的修改，并不影响 x；arr 接收data的首字符地址，所以 arr 指向data的首字符，arr[0] 成功修改 data首字符的值。
+
+# 结构体定义与初始化
+对象	id	name（字符串内容）	score
+a：1  "Alice"  90
+b：2 未初始化 未初始化
+c：3  未初始化  80
+d：0 未初始化 未初始化
+e: 未初始化 未初始化  未初始化
+
+纠正一个概念，不是我混淆了结构体部分初始化与结构体未初始化，而是这个知识点我根本不知道，你要做的是引导我，而不是判断我的未知推测为错误。
+我想知道，这个零初始化，是不是就是初始化列表中部分初始化的一种情况。
+1. `r.id` 的值为 10.
+2. `r.name` 的 16 个元素分别是 0.
+3. `r.ptr` 是空指针。
+因为这是指定成员初始化，其余成员按照静态存储期对象的默认初始化规则进行隐式初始化。
+
+表达式	类型	指向什么
+&stu：结构体指针，stu 对象
+&stu.id：int 指针，指向 stu.id
+stu.name（发生数组到指针转换时）：stu.name 首字符地址，stu.name的首字符
+&stu.name：stu.name 数组对象指针，stu.name 对象
+&stu.name[0]：stu.name 首字符地址，stu.name首字符
+&stu.score：int 指针，stu.score
+
+# 结构体成员
+关于存储布局，我已经知道结构体与第一个普通成员地址具有相同的起始地址，那结构体的类型信息存储在哪里呢？普通成员的类型信息又存储在哪里？
+
+输出 100 100 100
+`Student *p = &stu;` 声明 Student 指针 p，将其值初始化为 stu 的地址；`int *q = &p->score;` 声明int指针 q，将其值初始化为 stu.score 的地址；`p->score = 95` 通过结构指针表达式将 stu.score 改为95；`*q = 100;` 通过解引用将 stu.score 的值改为 100；最后打印语句中，因为 stu.score 和 p->score 和 *q 都是 stu.score，访问同一个对象，所以都打印100.
+
+# 成员访问与 const 理解检查
+A: 合法，p->score 的值就是 stu.score 的值 90，可以成功复制给 int 类型变量。
+B: 不合法，p 的类型为 const Student*，即不允许通过p修改结构体内容。
+C: 合法。虽然不允许通过 p 修改结构体内容，但没有对name数组内部进行限制。
+D: 合法。
+E: 合法，p 的值允许修改。
+F: 合法，取值顺序为 `&(p -> score)`，最后 q 拿到 stu.score 的地址。
+G: 合法，q拿到stu.score的地址，并且限制通过q修改stu.score的值。
+
+A：不合法。p 的类型为 const Record*，限制通过解引用p修改结构体成员对象。
+B：合法。r.data 指向结构体外部的数据，所以可以成功修改。
+
+# 结构体整体赋值与成员复制
+C 代码输出 1 "Alice" 90和 2 "Mlice" 95.
+JavaScript 代码输出  {id:2,name: "Mlice",score:95}和{id:2,name: "Mlice",score:95}。
+因为在 C 中，`Student b = a;` 进行的是值复制，而在js中 `const b = a;`进行的是引用复制。
+
+第一个 printf 输出：1 20 100
+第二个 printf 输出：2 100 100
+第三个 printf 输出：100
+`Record b = a;` 对 b 进行 a 的结构体值复制，所以这一步执行完毕后，a和b是两个独立的结构体对象，但对象内部的值数据相同（其内部的的data数组也是两个不同的，分别包含在各自的结构体内）。而复制指针对象时，复制的是指针对象中存储的值，a.ptr和b.ptr 都指向x，所以`*b.ptr=100;` 成功修改x的值。
+
+第一次 printf 输出：Alice 90
+第二次 printf 输出：Mlice 95
+因为 `update_by_value` 中形参类型是 Student，所以 进行的是结构体值复制，函数内部的 student 与 stu是两个独立的结构体对象；而 `update_by_pointer` 中形参类型为 Student *，所以进行的是指针值复制，函数内部的 student 指向的结构体是 stu，所以能够改变 stu.name 和 stu.score。
+
+`a.score` 无法安全读取，因为create_a内部创建 stu 对象，create_a 返回后，stu对象生命周期结束，无法通过返回值安全访问。
+`b->score` 无法安全读取，因为 create_b 内部创建 stu对象，返回stu的指针，但函数返回后，stu的生命周期结束，无法通过指针安全访问stu。
+`c->score` 可以安全读取，因为update_c是通过接收指针实参，内部通过指针进行修改，又返回该指针，该指针指向data，data 仍合法存在，所以可以安全读取。
+
+A 能够安全执行，因为 `Record result = create_record();` 中 result 做的是复制返回结构体的值。
+B 不能，因为该结构体的值是安全的，但指针指向的x生命周期在函数返回后已结束，所以不安全。
+
+# 任务一：学生信息初始化
+Student 类型与 student_init 函数签名如下
+```
+typedef struct {
+  int no;
+  char* name;
+  int score;
+} Student;
+bool student_init(Student* const stu, int no, const char* name, int score);
+```
+参数的作用及类型选择依据：
+  stu类型为 Student* const，传入要初始化的Student对象地址，并且保证指针不改变；
+  no 为 int 类型， 学生编号；
+  name 为 const char* 类型，学生姓名，不允许修改姓名；
+  score 为int类型，学生成绩。
+返回值的含义：
+  true: 成功初始化。
+  false：初始化失败。
+选择这种结构体传递方式，是因为需要告诉调用方初始化的结果是否正确。
+
+不能。因为 `Student stu = {0};` 使用初始化列表对 no 进行显式初始化，而对 name 和 score 进行隐式初始化，所以 name 会被初始化为 NULL，score 被初始化为 0。而在 `student_init` 内部使用 `string_copy(stu->name, 32, name)` 时，由于 stu->name 为 NULL，所以字符串复制失败。所以 Student 结构体需要调整，改回 `char name[32]`。
+
+# 任务二：学生成绩修改
+
+# 综合故障诊断
+第一行输出：90 Alice 200
+第二行输出：90 Alice 200
+第三行输出：200
+该说法前半句正确，后半句错误，update确实接收的是结构体副本，但因为结构体内部的 int类型指针 ptr 指向 x，所以通过解引用该地址值可以修改 x。
